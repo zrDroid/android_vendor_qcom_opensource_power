@@ -190,9 +190,10 @@ void* interaction_routine(void *vargp) {
         }
 
         mState = INTERACTION_STATE_WAITING;
+        const int timeout = s_previous_duration;
         pthread_mutex_unlock(&interaction_lock);
 
-        waitForIdle(kWaitDuration, s_previous_duration);
+        waitForIdle(kWaitDuration, timeout);
         release();
     }
     return NULL;
