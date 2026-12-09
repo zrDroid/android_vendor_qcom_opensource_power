@@ -80,6 +80,12 @@ namespace hardware {
 namespace power {
 namespace impl {
 
+#ifdef DISABLE_AIDL_INTERACTION_BOOST
+static constexpr bool kSupportsInteractionBoost = false;
+#else
+static constexpr bool kSupportsInteractionBoost = true;
+#endif
+
 #ifdef MODE_EXT
 extern bool isDeviceSpecificModeSupported(Mode type, bool* _aidl_return);
 extern bool setDeviceSpecificMode(Mode type, bool enabled);
@@ -181,7 +187,9 @@ ndk::ScopedAStatus Power::setBoost(Boost type, int32_t durationMs) {
                  << ", duration: " << durationMs;
     switch (type) {
         case Boost::INTERACTION:
-            power_hint(POWER_HINT_INTERACTION, &durationMs);
+            if (kSupportsInteractionBoost) {
+                power_hint(POWER_HINT_INTERACTION, &durationMs);
+            }
             break;
         default:
             LOG(INFO) << "Boost " << static_cast<int32_t>(type) << "Not Supported";
@@ -194,7 +202,7 @@ ndk::ScopedAStatus Power::isBoostSupported(Boost type, bool* _aidl_return) {
     LOG(INFO) << "Power isBoostSupported: " << static_cast<int32_t>(type);
     switch (type) {
         case Boost::INTERACTION:
-            *_aidl_return = true;
+            *_aidl_return = kSupportsInteractionBoost;
             break;
         default:
             *_aidl_return = false;
