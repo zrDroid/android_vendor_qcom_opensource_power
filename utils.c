@@ -259,8 +259,12 @@ int send_perf_get_feedback(int hint_id, const char* pkg_name) {
     return -1;
 }
 
+bool is_perf_feedback_extn_available(void) {
+    return qcopt_handle && perf_get_feedback_extn;
+}
+
 int send_perf_get_feedback_extn(int hint_id, const char* pkg_name, int numArgs, int list[]) {
-    if (qcopt_handle && perf_get_feedback_extn) {
+    if (is_perf_feedback_extn_available()) {
         return perf_get_feedback_extn(hint_id, pkg_name, numArgs, list);
     }
     ALOGE("Failed to send perf get feedback for hint_id: %X.", hint_id);

@@ -206,6 +206,9 @@ ndk::ScopedAStatus Power::isBoostSupported(Boost type, bool* _aidl_return) {
 ndk::ScopedAStatus Power::getCpuHeadroom(const CpuHeadroomParams& cpuHeadroomParams,
                                          CpuHeadroomResult* cpuHeadroomResult) {
     LOG(INFO) << "Power getCpuHeadroom";
+    if (!is_perf_feedback_extn_available()) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+    }
     int durationMillis = cpuHeadroomParams.calculationWindowMillis;
     if (durationMillis > CPU_MAX_DURATION_MS) {
         return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
@@ -227,6 +230,9 @@ ndk::ScopedAStatus Power::getCpuHeadroom(const CpuHeadroomParams& cpuHeadroomPar
 ndk::ScopedAStatus Power::getGpuHeadroom(const GpuHeadroomParams& gpuHeadroomParams,
                                          GpuHeadroomResult* gpuHeadroomResult) {
     LOG(INFO) << "Power getGpuHeadroom";
+    if (!is_perf_feedback_extn_available()) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+    }
     int calculationType = -1;
     if (gpuHeadroomParams.calculationType == GpuHeadroomParams::CalculationType::MIN) {
         calculationType = GPU_HEADROOM_MIN;
@@ -331,8 +337,8 @@ ndk::ScopedAStatus Power::getSupportInfo(SupportInfo* _aidl_return) {
                                                       .alwaysBatch = false,
                                               },
                                       .headroom = {
-                                              .isCpuSupported = true,
-                                              .isGpuSupported = true,
+                                              .isCpuSupported = is_perf_feedback_extn_available(),
+                                              .isGpuSupported = is_perf_feedback_extn_available(),
                                               .cpuMinIntervalMillis = 1000,
                                               .gpuMinIntervalMillis = 1000,
                                               .cpuMinCalculationWindowMillis = 50,

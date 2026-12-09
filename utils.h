@@ -34,6 +34,7 @@
 extern "C" {
 #endif
 
+#include <stdbool.h>
 #include <cutils/properties.h>
 
 typedef struct {
@@ -57,6 +58,7 @@ int perf_hint_enable(int hint_id, int duration);
 int perf_hint_enable_with_type(int hint_id, int duration, int type);
 int send_perf_hint(int hint_id, const char* pkg, int duration, int type);
 int send_perf_get_feedback(int hint_id, const char* pkg);
+bool is_perf_feedback_extn_available(void);
 int send_perf_get_feedback_extn(int hint_id, const char* pkg, int numArgs, int list[]);
 int send_perf_event(int event_id, const char* pkg, int numArgs, int list[]);
 const char* send_perf_sync_request(int hint_id);
