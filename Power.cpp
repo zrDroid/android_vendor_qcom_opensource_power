@@ -284,9 +284,15 @@ ndk::ScopedAStatus Power::createHintSessionWithConfig(
         tag != SessionTag::GAME) {
         return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
     }
-    auto out = createHintSession(tgid, uid, threadIds, durationNanos, _aidl_return);
+    auto status = createHintSession(tgid, uid, threadIds, durationNanos, _aidl_return);
+    if (!status.isOk()) {
+        return status;
+    }
+    if (!*_aidl_return) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
     static_cast<PowerHintSessionImpl*>(_aidl_return->get())->getSessionConfig(config);
-    return out;
+    return status;
 }
 
 ndk::ScopedAStatus Power::getSessionChannel(int32_t, int32_t, ChannelConfig* _aidl_return) {
