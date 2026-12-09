@@ -54,6 +54,7 @@ static const char* pkg = "QTI PowerHAL";
 #include <android-base/strings.h>
 #include <fmq/AidlMessageQueue.h>
 #include <fmq/EventFlag.h>
+#include <cstdint>
 #include <thread>
 
 #include <aidl/android/hardware/power/BnPower.h>
@@ -93,11 +94,6 @@ extern bool setDeviceSpecificMode(Mode type, bool enabled);
 
 void setInteractive(bool interactive) {
     set_interactive(interactive ? 1 : 0);
-}
-
-template <class T>
-constexpr size_t enum_size() {
-    return static_cast<size_t>(*(ndk::enum_range<T>().end() - 1)) + 1;
 }
 
 ndk::ScopedAStatus Power::setMode(Mode type, bool enabled) {
@@ -319,9 +315,21 @@ ndk::ScopedAStatus Power::getHintSessionPreferredRate(int64_t* outNanoseconds) {
     return ndk::ScopedAStatus::ok();
 }
 
-template <class E>
-int64_t bitsForEnum() {
-    return static_cast<int64_t>(std::bitset<enum_size<E>()>().set().to_ullong());
+template <class E, class Query>
+static ndk::ScopedAStatus querySupportMask(Query query, int64_t* outMask) {
+    uint64_t mask = 0;
+    for (E value : ndk::enum_range<E>()) {
+        bool supported = false;
+        auto status = query(value, &supported);
+        if (!status.isOk()) {
+            return status;
+        }
+        if (supported) {
+            mask |= uint64_t{1} << static_cast<uint32_t>(value);
+        }
+    }
+    *outMask = static_cast<int64_t>(mask);
+    return ndk::ScopedAStatus::ok();
 }
 
 /**
@@ -332,8 +340,8 @@ int64_t bitsForEnum() {
  */
 ndk::ScopedAStatus Power::getSupportInfo(SupportInfo* _aidl_return) {
     static SupportInfo supportInfo = {.usesSessions = true,
-                                      .modes = 0b10001100,
-                                      .boosts = 0b0,
+                                      .modes = 0,
+                                      .boosts = 0,
                                       .sessionHints = 0b1100001111,
                                       .sessionModes = 0b0011,
                                       .sessionTags = 0b001111,
@@ -355,8 +363,20 @@ ndk::ScopedAStatus Power::getSupportInfo(SupportInfo* _aidl_return) {
                                               .gpuMaxCalculationWindowMillis = GPU_MAX_DURATION_MS,
                                               .cpuMaxTidCount = 5,
                                       }};
-    // Copy the support object into the binder
-    *_aidl_return = supportInfo;
+    auto info = supportInfo;
+    auto status = querySupportMask<Mode>(
+            [this](Mode mode, bool* supported) { return isModeSupported(mode, supported); },
+            &info.modes);
+    if (!status.isOk()) {
+        return status;
+    }
+    status = querySupportMask<Boost>(
+            [this](Boost boost, bool* supported) { return isBoostSupported(boost, supported); },
+            &info.boosts);
+    if (!status.isOk()) {
+        return status;
+    }
+    *_aidl_return = info;
     return ndk::ScopedAStatus::ok();
 }
 
